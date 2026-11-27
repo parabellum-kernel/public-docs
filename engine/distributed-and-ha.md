@@ -43,7 +43,7 @@ The control plane stores only small, strongly consistent (CP) metadata: membersh
 ### Leases, Fencing Tokens & Self-Fencing
 To prevent split-brain and zombie owners during network partitions or GC/OS stalls:
 1. **Ownership Leases:** Every batch run and streaming domain instance is owned by a node holding a time-bounded lease backed by a **monotonic fencing token**.
-2. **Self-Fencing:** Nodes track lease expiry using monotonic clocks and **self-fence** (halt local execution and release ownership) *before* their lease can expire on the control plane.
+2. **Self-Fencing:** Nodes track lease expiry using suspend-aware monotonic clocks (`CLOCK_BOOTTIME` on Linux) and **self-fence** (halt local execution and release ownership) *before* their lease can expire on the control plane.
 3. **Fenced Effects & Checkpoints:** Every external `at_most_once` effect and checkpoint commit carries the active fencing token so stale/zombie owners are rejected automatically.
 4. **Membership Lifecycle:** Nodes transition cleanly through `healthy → suspect → lost`, supporting graceful `cordon` and `drain` for zero-downtime rolling upgrades.
 
@@ -69,7 +69,7 @@ To prevent split-brain and zombie owners during network partitions or GC/OS stal
 | Subsystem | Consistency Model | Behavior Under Network Partition |
 | :--- | :---: | :--- |
 | **Control Plane** (`ClusterStore`) | **CP** | Minority side cannot acquire/renew leases and self-fences safely. |
-| **Artifact Store (CAS)** | Immutable, async replication | **Fail-closed GC:** partitioned storage nodes pause sweep automatically; configurable disk-pressure policy (`reject_writes` default or `evict_replicated_cache_only`). |
+| **Artifact Store (CAS)** | Immutable, async replication | **Fail-closed GC:** partitioned storage nodes pause sweep automatically; in-flight uploads are protected by `upload_grace_ttl` and renewable upload pin leases; configurable disk-pressure policy (`reject_writes` default or `evict_replicated_cache_only`). |
 | **Data Channels & Streams** | Per delivery class | `local` stays on-node; `lossy` drops per policy; `durable` replays from last acked sequence with `ItemId` dedup. |
 | **Governor Quotas** | **AP** (short leases) | Configurable per resource: `strict_zero` (strict external APIs) or `conservative_floor` proportional to known cluster size. |
 | **Grant Revocation** | Bounded staleness | Fast local EdDSA verification with control-plane `rev_epoch`; fails closed on prolonged partition. |

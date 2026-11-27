@@ -17,9 +17,10 @@ An **Execution Domain** is the boundary of scheduling and policy enforcement:
 
 ```yaml
 policy:
-  determinism: required         # required | preferred | any
+  determinism: bit_exact        # bit_exact | tolerance_bounded | nondeterministic
   provenance: full              # full | digests | none
   isolation_min: L1             # L0 | L1 | L2 | L3
+  network_mode: isolated        # domain ceiling: isolated (default) | ingress | egress | duplex
   data_residency: [eu]
   capture: off                  # off (default) | meta | headers_redacted | full
   realtime_budget_ns: null      # e.g., 16666666 for 60 FPS realtime domains

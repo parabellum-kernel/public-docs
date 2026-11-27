@@ -10,8 +10,8 @@ While the Parabellum kernel stays lean and zero-dependency, its **Extensions (Se
 
 External I/O is declared cleanly at three levels—**Networks**, **Datasources**, and **Operators**—so plugins remain isolated unless explicitly granted connectivity:
 
-1. **Named Network Adapters (`networks:`):** Declare virtual adapters with a traffic mode (`isolated`, `ingress_only`, `egress`, or `duplex`), ACL rules (`allow_rules`, `block_private_ranges`), interpolated headers, optional rate limits, and the exact app/service middlewares you want.
-2. **Datasources (`datasources:`):** Declare a **`role`** (`source` read-only, `sink` write-only, or `duplex` read-write), a persistence or protocol **`driver`** (`memory`, `sqlite`, `postgres`, `file_store`, `ssh_store`, `rest_api`, `grpc_api`, `ws_stream`, etc.), and—when remote—bind it to a named network adapter.
+1. **Named Network Adapters (`networks:`):** Declare virtual adapters with a traffic mode (`isolated`, `ingress`, `egress`, or `duplex`, bounded by the domain's `policy.network_mode` ceiling), ACL rules (`allow_rules`, `block_private_ranges`), interpolated headers, optional rate limits, and the exact app/service middlewares you want.
+2. **Datasources (`datasources:`):** Declare a **`role`** (`source` read-only, `sink` write-only, or `duplex` read-write), a persistence or protocol **`driver`** (`memory`, `sqlite`, `postgres`, `file_store`, `ssh_store`, `s3_store`, `rest_api`, `grpc_api`, `ws_stream`, `sse_stream`, `graphql_api`, `nosql_*`), and—when remote—bind it to a named network adapter.
 3. **Operators (`steps:`):** Plugins are collections of focused operators (e.g., `mkv_to_ir`, `check_cve`, `build_cbz`). Every operator defaults to **`isolated`** (no network). Only operators that explicitly bind `networks: [...]` (or use a network-backed datasource) gain access, verified fail-closed before execution begins.
 
 ```yaml
@@ -99,4 +99,4 @@ To make building, debugging, and operating Parabellum apps even faster without a
 - **Visual Live Inspector & Capability Playground:**
   - Real-time topology view in TUI and Desktop WebView showing consumer lag, backpressure heatmaps, stream throughput, and live memory per operator, paired with an auto-generated interactive Capability Playground.
 - **Multi-Language Plugin SDKs:**
-  - Lightweight SDKs over the frozen C-ABI and `wasm` (`L2`) backend (e.g., Rust, Python, TypeScript) for non-hot-path plugins alongside native Zig operators.
+  - Lightweight SDKs over the versioned C-ABI and `wasm` (`L2`) backend (e.g., Rust, Python, TypeScript) for non-hot-path plugins alongside native Zig operators.

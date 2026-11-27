@@ -39,11 +39,11 @@ Every `Item` carries metadata (`ItemId`, `epoch`, `HlcTimestamp`, `hop_ttl`, `te
 
 ### First-Class Streams (`stream_ref`)
 Streams avoid paying per-chunk scheduling and routing overhead while remaining safe, cancellable resources:
-- **Zero-Copy Intra-Node (`shm_ring`):** Backed by portable shared memory (`memfd_create` + `SCM_RIGHTS` on Linux, `shm_open` on macOS, `CreateFileMappingW` on Windows), with `runner_uds` framed chunks as a universal fallback.
-- **QoS Isolation Cross-Node:** Streams bind to `interactive` or `bulk` priority classes on `NodeLink` so multi-gigabyte transfers never starve `control` heartbeats or leases.
+- **Zero-Copy Intra-Node (`shm_ring`):** Backed by portable shared memory (`memfd_create` sealed with `F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_SEAL` + `SCM_RIGHTS` on Linux, `shm_open` on macOS, `CreateFileMappingW` on Windows), with `runner_uds` framed chunks as a universal fallback.
+- **QoS Isolation Cross-Node:** Streams bind to `interactive` or `bulk` priority classes on `NodeLink` so multi-gigabyte transfers never starve `control` heartbeats or leases. Stream control frames (`StreamCancel`, `StreamAbort`, `StreamCredit`) always ride `control`/`interactive` priority—never `bulk`.
 - **Mandatory Bidirectional Control:** Producers send `EOS(final_digest?)` and `Abort(error)`; consumers send `Credits(n)` and `Cancel(reason)` (propagated upstream across nodes to halt wasted I/O immediately). If a sandboxed worker crashes (`SIGKILL`), the supervisor automatically emits `StreamCancel(worker_crashed)` to prevent peer deadlocks.
 - **Configurable Integrity (`StreamSpec`):** Supports `none`, `linear_eof` (`sha256_linear`, `blake3_linear`), or `incremental_tree` (`blake3_bao`, `merkle_sha256`, or custom `StreamVerifier` plugins) negotiated fail-closed at pre-flight.
-- **Fan-Out Control:** Single-consumer `exclusive_1to1` move semantics prevent silent head-of-line blocking; multi-consumer fan-out uses an explicit `Tee` service operator (or opt-in `shared_1toN` rings) with an explicit overflow/spill policy.
+- **Fan-Out Control:** Single-consumer `exclusive_1to1` move semantics prevent silent head-of-line blocking; multi-consumer fan-out uses an explicit `Tee` service operator (or opt-in `shared_1toN` rings) with an explicit overflow/spill policy (reconvergent diamond topologies require `spill_to_cas` to prevent backpressure deadlocks).
 
 ---
 

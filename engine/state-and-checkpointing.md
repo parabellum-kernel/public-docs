@@ -8,7 +8,7 @@ Parabellum separates **how operators hold state**, **how distributed snapshots a
 
 ## 1. Configurable Operator State (`OperatorLifecycle`)
 
-Every operator implements a single unified lifecycle (`init`, `on_input`, `on_timer`, `snapshot_begin`, `snapshot_write`, `on_checkpoint_complete`, `restore`, `deinit`). Stateless operators simply omit the snapshot/restore hooks.
+Every operator implements a single unified lifecycle (`init`, `on_input`, `on_timer`, `snapshot_begin`, `snapshot_write`, `snapshot_release`, `on_checkpoint_complete`, `restore`, `deinit`). Stateless operators simply omit the snapshot/restore hooks.
 
 Pipelines select the active `StateMode` per operator:
 
@@ -47,7 +47,7 @@ Parabellum delivers **at-least-once** messaging plus **idempotent or fenced effe
 | :--- | :--- | :--- |
 | **`pure`** | No external side effects. | Safe to retry freely. |
 | **`idempotent`** | External effect keyed by `hash(job_id, node_id, input_digest)`. | May emit immediately; duplicate retries converge safely. |
-| **`at_most_once`** | Non-idempotent external side effect (e.g., sending an email or charging a card). | Uses an outbox + fencing token. In streaming, sinks stage effects on `snapshot_begin()` and commit externally only when `on_checkpoint_complete(checkpoint_id)` fires. |
+| **`at_most_once`** | Non-idempotent external side effect (e.g., sending an email or charging a card). | Uses an outbox + fencing token. In streaming, sinks stage durable intents on `snapshot_begin()` (persisting intent IDs in `snapshot_write()`), commit idempotently on `on_checkpoint_complete(checkpoint_id)`, and reconcile any committed-but-unfinalized intents during `restore()`. |
 
 ---
 
@@ -58,7 +58,7 @@ The kernel never hardcodes a database engine. Persistence is split across two cl
 ```text
   Control Plane Metadata (small, CP)         Data & Artifacts (large, immutable / local)
   ┌──────────────────────────────┐           ┌─────────────────────────────────────────┐
-  │       ClusterStore SPI       │           │   Store & Artifact Store (Extensions)   │
+  │       ClusterStore SPI       │           │ Storage & Artifact Store (`services/storage`) │
   │  • embedded_single (1 node)  │           │  • Write-Ahead Journal (durable queues) │
   │  • PostgreSQL adapter        │           │  • Content-Addressed Artifact Store     │
   │  • etcd adapter              │           │    (chunked, verified, fail-closed GC)  │

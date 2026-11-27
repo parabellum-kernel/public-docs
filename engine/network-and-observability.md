@@ -13,7 +13,7 @@ Every application, domain, or plugin declares its network posture explicitly. Th
 | Network Mode | Behavior | Typical Use Cases |
 | :--- | :--- | :--- |
 | **`isolated`** | **Zero network access.** No inbound listeners and no outbound egress capabilities granted (`net.connect` denied). | Offline forensic analyzers, deterministic media decoders, untrusted `L1`/`L2` parsers |
-| **`ingress_only`** | Accepts inbound requests through registered inbound transport extensions (HTTP/gRPC/WS, TUI, CLI) routed through the `Interceptor` chain, with **outbound egress blocked**. | Pure API/compute services, local UI/TUI controllers, air-gapped query gateways |
+| **`ingress`** | Accepts inbound requests through registered inbound transport extensions (HTTP/gRPC/WS, TUI, CLI) routed through the `Interceptor` chain, with **outbound egress blocked**. | Pure API/compute services, local UI/TUI controllers, air-gapped query gateways |
 | **`egress`** | Outbound-only connectivity enforced strictly through **`NetBroker`** (DNS recording, capability checks, TLS, quota leases); exposes no listening ports. | Downloaders, cloud sync workers (S3/GDrive/SFTP), outbound-only `agent` telemetry collectors |
 | **`duplex`** | Both inbound transport listeners and outbound `NetBroker` egress enabled, each governed by its own policies, quotas, and interceptors. | Gateways, distributed VFS nodes, live streaming ingest/egress proxies, multi-node cluster peers |
 
@@ -63,7 +63,7 @@ To provide Wireshark-grade visibility from raw Ethernet/TCP frames up to decrypt
 
 - **Plane 1 (L2–L4, Linux Tier-1):** Runs in a minimal, separate `capture-agent` process (`af_packet_v3` baseline, `ebpf` for cgroup-level multi-tenant attribution). On Windows and macOS desktops, capture degrades cleanly to unprivileged Plane 2 Upper-PDU mode without requiring admin rights or bundled Npcap drivers.
 - **Plane 2 (L5–L7, Cross-OS):** `NetBroker` feeds a bounded, non-blocking tap to pluggable **`ProtocolDissector`** extensions (running in `L1` sandboxes for hostile binary protocols) and exports ephemeral TLS secrets (NSS Key Log) over a capability-gated channel. External binaries route egress through `NetBroker` by default (with an optional `TlsTapAdapter` SPI for Linux eBPF `uprobes`).
-- **Unified `pcapng` & HAR Export:** Combines Plane 1 wire frames with Plane 2 TLS keys using **Decryption Secrets Blocks (DSB)** (or falls back to Upper-PDU plaintext when Plane 1 is absent), including nanosecond timestamps, drop statistics, and clock uncertainty.
+- **Unified `pcapng` & HAR Export:** At **`capture: full`** (requires elevated `capture.full_dsb` capability and audit), combines Plane 1 wire frames with Plane 2 TLS keys using **Decryption Secrets Blocks (DSB)**, including nanosecond timestamps, drop statistics, and clock uncertainty. At **`capture: headers_redacted`**, DSB keys are **never** attached to encrypted Plane 1 wire frames (since AEAD ciphertext cannot be redacted in place); exports emit redacted Upper-PDU plaintext (with rolling chunk-boundary secret redaction) or unkeyed L2–L4 wire frames for TCP/RTT diagnostics.
 - **Privacy-by-Default:** Capture defaults to **`off`**. When enabled without an explicit tier, it defaults to **`headers_redacted`** (auto-masking `Authorization`, cookies, token params, and active secrets) with bounded retention TTLs and encrypted, audit-logged CAS exports.
 
 ---

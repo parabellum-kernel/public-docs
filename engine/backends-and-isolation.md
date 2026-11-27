@@ -15,9 +15,9 @@ Backends expose a uniform, asynchronous **submit / complete** contract plus opti
   - **`atomic` islands (Default; mandatory for GPU):** All-or-nothing execution. If an inner node fails transiently, ephemeral buffers are released cleanly (and drivers may defuse the island to retry node-by-node). Pre-flight restricts `at_most_once` side effects to terminal island nodes only.
   - **`partial_completion` islands (Opt-in CPU):** Allows resuming from the failed inner node using surviving intermediate buffers.
 - **`RunnerProtocol` (Out-of-Process Execution):** All out-of-process backends (`L1–L3`) speak a single versioned protocol over UDS, `vsock`, `stdio`, or `NodeLink`:
-  - Execution: `Hello`, `Activate`, `ActivateBatch`, `CompileIsland`, `Outcome`, `Log`, `Cancel`, `Heartbeat`.
+  - Execution: `Hello`, `Activate`, `ActivateBatch`, `FireTimer`, `CompileIsland`, `Outcome`, `Log`, `Cancel`, `Heartbeat`.
   - Zero-Copy Data & Streams: `BufferAnnounce`, `ArtifactAnnounce`, `StreamOpen` (passing shared-memory handles), `StreamData`, `StreamCredit`, `StreamEos`, `StreamCancel`, `StreamAbort`.
-  - Checkpointing: `Barrier`, `SnapshotReady`, `CheckpointCommitted`.
+  - Checkpointing: `Barrier`, `BarrierAck`, `SnapshotReady`, `CheckpointCommitted`, `Restore`.
 
 ---
 
