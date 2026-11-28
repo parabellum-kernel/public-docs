@@ -69,6 +69,7 @@ Use this directory to jump directly to the subsystem you want to understand or c
 | **[Network Plane, Middlewares & Observability](./network-and-observability.md)** | Network modes (`ingress`, `egress`, `duplex`, `isolated`), middleware/`Interceptor` chains, `NetBroker`, two-plane L2–L7 capture (`capture-agent` + protocol dissectors + `pcapng`), and Zig-native APM hooks. |
 | **[Extensions (Services) & Composable App Plugins](./extensions-and-plugins.md)** | How Extensions give the engine superpowers (HTTP/gRPC servers, TUI, `pcapng`, workflows) and how multiple independent App Plugins compose into complex applications. |
 | **[Developer Ergonomics: Datasources & Codegen](./developer-ergonomics.md)** | Three-level network/datasource/operator bindings, schema-driven DB initialization & seeding (`schemas.yaml` or code-first), automatic SQL/NoSQL query generation, and multi-protocol declarative API clients & network adapters. |
+| **[End-to-End Example Workflows](./workflows/README.md)** | Real-world E2E blueprints from YAML to execution: heterogeneous 2-PC AI training (RTX 3070 Ti + RX 570 with thermal protection & live probes) and an automated defensive software forensics & supply-chain triage suite. |
 
 ---
 
